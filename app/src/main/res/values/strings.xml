@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Nexo Actions</string>
+    <string name="tile_label">Nexo Actions</string>
+    <string name="notif_channel_name">Gesture Detection</string>
+    <string name="notif_channel_desc">Keeps double-chop and double-twist gesture detection running in the background.</string>
+</resources>
