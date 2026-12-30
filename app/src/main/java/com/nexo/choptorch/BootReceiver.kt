@@ -12,6 +12,9 @@ class BootReceiver : BroadcastReceiver() {
             if (prefs.anyGestureEnabled) {
                 ChopService.start(context)
             }
+            if (prefs.speedEnabled) {
+                SpeedMonitorService.start(context)
+            }
         }
     }
 }

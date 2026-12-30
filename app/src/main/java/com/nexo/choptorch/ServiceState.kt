@@ -32,6 +32,18 @@ object ServiceState {
     private val _isTwistCalibrating = MutableStateFlow(false)
     val isTwistCalibrating: StateFlow<Boolean> = _isTwistCalibrating.asStateFlow()
 
+    private val _isAccessibilityConnected = MutableStateFlow(false)
+    val isAccessibilityConnected: StateFlow<Boolean> = _isAccessibilityConnected.asStateFlow()
+
+    private val _speedRunning = MutableStateFlow(false)
+    val speedRunning: StateFlow<Boolean> = _speedRunning.asStateFlow()
+
+    private val _rxBytesPerSec = MutableStateFlow(0L)
+    val rxBytesPerSec: StateFlow<Long> = _rxBytesPerSec.asStateFlow()
+
+    private val _txBytesPerSec = MutableStateFlow(0L)
+    val txBytesPerSec: StateFlow<Long> = _txBytesPerSec.asStateFlow()
+
     fun setRunning(running: Boolean) {
         _isRunning.value = running
     }
@@ -66,5 +78,18 @@ object ServiceState {
 
     fun setTwistCalibrating(calibrating: Boolean) {
         _isTwistCalibrating.value = calibrating
+    }
+
+    fun setAccessibilityConnected(connected: Boolean) {
+        _isAccessibilityConnected.value = connected
+    }
+
+    fun setSpeedRunning(running: Boolean) {
+        _speedRunning.value = running
+    }
+
+    fun setNetworkSpeed(rxBytesPerSec: Long, txBytesPerSec: Long) {
+        _rxBytesPerSec.value = rxBytesPerSec
+        _txBytesPerSec.value = txBytesPerSec
     }
 }

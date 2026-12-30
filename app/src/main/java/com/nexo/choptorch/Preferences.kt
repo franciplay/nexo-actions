@@ -50,6 +50,44 @@ class Preferences(context: Context) {
         get() = prefs.getBoolean(KEY_TWIST_POCKET_GUARD, true)
         set(value) = prefs.edit().putBoolean(KEY_TWIST_POCKET_GUARD, value).apply()
 
+    // Double-tap to lock screen (via AccessibilityService GLOBAL_ACTION_LOCK_SCREEN)
+    var doubleTapLockEnabled: Boolean
+        get() = prefs.getBoolean(KEY_DT_LOCK_ENABLED, false)
+        set(value) = prefs.edit().putBoolean(KEY_DT_LOCK_ENABLED, value).apply()
+
+    var doubleTapHomeEnabled: Boolean
+        get() = prefs.getBoolean(KEY_DT_HOME_ENABLED, true)
+        set(value) = prefs.edit().putBoolean(KEY_DT_HOME_ENABLED, value).apply()
+
+    var doubleTapLockScreenEnabled: Boolean
+        get() = prefs.getBoolean(KEY_DT_LOCKSCREEN_ENABLED, true)
+        set(value) = prefs.edit().putBoolean(KEY_DT_LOCKSCREEN_ENABLED, value).apply()
+
+    var doubleTapStatusBarEnabled: Boolean
+        get() = prefs.getBoolean(KEY_DT_STATUSBAR_ENABLED, true)
+        set(value) = prefs.edit().putBoolean(KEY_DT_STATUSBAR_ENABLED, value).apply()
+
+    var doubleTapHapticEnabled: Boolean
+        get() = prefs.getBoolean(KEY_DT_HAPTIC, true)
+        set(value) = prefs.edit().putBoolean(KEY_DT_HAPTIC, value).apply()
+
+    // Status bar real-time network speed monitor
+    var speedEnabled: Boolean
+        get() = prefs.getBoolean(KEY_SPEED_ENABLED, false)
+        set(value) = prefs.edit().putBoolean(KEY_SPEED_ENABLED, value).apply()
+
+    var speedIntervalMs: Long
+        get() = prefs.getLong(KEY_SPEED_INTERVAL_MS, 1000L).coerceIn(1000L, 5000L)
+        set(value) = prefs.edit().putLong(KEY_SPEED_INTERVAL_MS, value.coerceIn(1000L, 5000L)).apply()
+
+    var speedShowBits: Boolean
+        get() = prefs.getBoolean(KEY_SPEED_SHOW_BITS, false)
+        set(value) = prefs.edit().putBoolean(KEY_SPEED_SHOW_BITS, value).apply()
+
+    var speedBigIcon: Boolean
+        get() = prefs.getBoolean(KEY_SPEED_BIG_ICON, false)
+        set(value) = prefs.edit().putBoolean(KEY_SPEED_BIG_ICON, value).apply()
+
     val anyGestureEnabled: Boolean
         get() = enabled || twistEnabled
 
@@ -96,5 +134,14 @@ class Preferences(context: Context) {
         private const val KEY_TWIST_SENSITIVITY = "twist_sensitivity"
         private const val KEY_TWIST_HAPTIC = "twist_haptic_enabled"
         private const val KEY_TWIST_POCKET_GUARD = "twist_pocket_guard_enabled"
+        private const val KEY_DT_LOCK_ENABLED = "dt_lock_enabled"
+        private const val KEY_DT_HOME_ENABLED = "dt_home_enabled"
+        private const val KEY_DT_LOCKSCREEN_ENABLED = "dt_lockscreen_enabled"
+        private const val KEY_DT_STATUSBAR_ENABLED = "dt_statusbar_enabled"
+        private const val KEY_DT_HAPTIC = "dt_haptic_enabled"
+        private const val KEY_SPEED_ENABLED = "speed_enabled"
+        private const val KEY_SPEED_INTERVAL_MS = "speed_interval_ms"
+        private const val KEY_SPEED_SHOW_BITS = "speed_show_bits"
+        private const val KEY_SPEED_BIG_ICON = "speed_big_icon"
     }
 }

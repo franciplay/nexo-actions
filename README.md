@@ -17,6 +17,15 @@ Built with **Kotlin**, **Jetpack Compose**, and **Material You** (~1.7 MB releas
 - Works from the **unlocked screen**, **lock screen**, and **screen-off** standby (uses a translucent `showWhenLocked` / `turnScreenOn` trampoline activity and avoids `ResolverActivity` conflicts with other apps).
 - **5-twist calibration** + live gyroscope meter (`2.0–10.0 rad/s`).
 
+### Screen Lock (Double-Tap)
+- Locks the screen via `AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN` (API 28+), keeping **fingerprint & face unlock working** normally.
+- Supports **home screen** / **lock screen** blank-space taps and an invisible **status bar double-tap strip** (swiping down still opens notifications).
+
+### Network Speed (Status Bar)
+- Real-time download/upload/total speed meter using `TrafficStats` (zero extra permissions, auto-pauses when screen is off).
+- **Small** compact two-line bitmap icon or **Big** mode: native Android 16/17 **Live Update pill** (`setShortCriticalText`), with a high-contrast rounded **Big badge** fallback on Android 10–15.
+- Configurable **1s / 2s / 3s** update interval and **Bytes (KB/s)** vs **Bits (Kbps)** units.
+
 ### Background & Controls
 - **Screen-off detection** toggle (uses a lightweight partial wake lock when standby listening is enabled).
 - **Pocket protection** via proximity sensor to ignore accidental triggers.

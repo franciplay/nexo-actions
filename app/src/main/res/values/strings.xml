@@ -4,4 +4,8 @@
     <string name="tile_label">Nexo Actions</string>
     <string name="notif_channel_name">Gesture Detection</string>
     <string name="notif_channel_desc">Keeps double-chop and double-twist gesture detection running in the background.</string>
+    <string name="accessibility_service_label">Nexo Actions Screen Lock</string>
+    <string name="accessibility_service_desc">Detects double-tap on blank home/lock screen space (or status bar strip) and locks the screen using GLOBAL_ACTION_LOCK_SCREEN so fingerprint unlock keeps working.</string>
+    <string name="speed_notif_channel_name">Network Speed</string>
+    <string name="speed_notif_channel_desc">Shows live download and upload speed in the status bar.</string>
 </resources>

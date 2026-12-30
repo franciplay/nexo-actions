@@ -41,7 +41,9 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.FlashlightOff
 import androidx.compose.material.icons.rounded.FlashlightOn
 import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.Warning
@@ -162,7 +164,23 @@ private fun NexoActionsScreen(
     val lastTwistMagnitude by ServiceState.lastTwistMagnitude.collectAsState()
     val twistCount by ServiceState.twistCount.collectAsState()
 
-    var selectedTab by remember { mutableStateOf(0) } // 0 = Flashlight, 1 = Camera
+    var selectedTab by remember { mutableStateOf(0) } // 0 = Flashlight, 1 = Camera, 2 = Lock, 3 = Speed
+
+    val speedRunning by ServiceState.speedRunning.collectAsState()
+    val rxBytesPerSec by ServiceState.rxBytesPerSec.collectAsState()
+    val txBytesPerSec by ServiceState.txBytesPerSec.collectAsState()
+    var speedEnabled by remember { mutableStateOf(prefs.speedEnabled) }
+    var speedIntervalMs by remember { mutableStateOf(prefs.speedIntervalMs) }
+    var speedShowBits by remember { mutableStateOf(prefs.speedShowBits) }
+    var speedBigIcon by remember { mutableStateOf(prefs.speedBigIcon) }
+
+    var doubleTapLockEnabled by remember { mutableStateOf(prefs.doubleTapLockEnabled) }
+    var doubleTapHomeEnabled by remember { mutableStateOf(prefs.doubleTapHomeEnabled) }
+    var doubleTapLockScreenEnabled by remember { mutableStateOf(prefs.doubleTapLockScreenEnabled) }
+    var doubleTapStatusBarEnabled by remember { mutableStateOf(prefs.doubleTapStatusBarEnabled) }
+    var doubleTapHapticEnabled by remember { mutableStateOf(prefs.doubleTapHapticEnabled) }
+    val accessibilityConnected by ServiceState.isAccessibilityConnected.collectAsState()
+    var accessibilityEnabled by remember { mutableStateOf(isAccessibilityServiceEnabled(context)) }
 
     var batteryExempt by remember { mutableStateOf(isBatteryOptimizationIgnored(context)) }
     var notifGranted by remember { mutableStateOf(isNotificationPermissionGranted(context)) }
@@ -248,8 +266,11 @@ private fun NexoActionsScreen(
                 batteryExempt = isBatteryOptimizationIgnored(context)
                 notifGranted = isNotificationPermissionGranted(context)
                 overlayGranted = Settings.canDrawOverlays(context)
+                accessibilityEnabled = isAccessibilityServiceEnabled(context)
                 chopEnabled = prefs.enabled
                 twistEnabled = prefs.twistEnabled
+                doubleTapLockEnabled = prefs.doubleTapLockEnabled
+                speedEnabled = prefs.speedEnabled
             } else if (event == Lifecycle.Event.ON_PAUSE) {
                 if (isCalibrating) {
                     calibrator.stop()
@@ -291,6 +312,14 @@ private fun NexoActionsScreen(
         },
         label = "cameraHeroColor"
     )
+    val lockHeroColor by animateColorAsState(
+        targetValue = if (doubleTapLockEnabled && (accessibilityConnected || accessibilityEnabled)) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        },
+        label = "lockHeroColor"
+    )
 
     fun syncServiceState() {
         if (prefs.anyGestureEnabled) {
@@ -323,6 +352,18 @@ private fun NexoActionsScreen(
                     onClick = { selectedTab = 1 },
                     icon = { Icon(Icons.Rounded.CameraAlt, contentDescription = "Camera") },
                     label = { Text("Camera") }
+                )
+                NavigationBarItem(
+                    selected = selectedTab == 2,
+                    onClick = { selectedTab = 2 },
+                    icon = { Icon(Icons.Rounded.Lock, contentDescription = "Lock") },
+                    label = { Text("Lock") }
+                )
+                NavigationBarItem(
+                    selected = selectedTab == 3,
+                    onClick = { selectedTab = 3 },
+                    icon = { Icon(Icons.Rounded.Speed, contentDescription = "Speed") },
+                    label = { Text("Speed") }
                 )
             }
         }
@@ -811,7 +852,7 @@ private fun NexoActionsScreen(
                     .align(Alignment.CenterHorizontally)
                     .padding(bottom = 12.dp)
             )
-            } else {
+            } else if (selectedTab == 1) {
                 // ===== CAMERA TAB: Double-Twist Camera =====
                 Column {
                     Text(
@@ -1225,6 +1266,433 @@ private fun NexoActionsScreen(
                         .align(Alignment.CenterHorizontally)
                         .padding(bottom = 12.dp)
                 )
+            } else if (selectedTab == 2) {
+                // ===== LOCK TAB: Double-Tap to Lock Screen =====
+                val isA11yReady = accessibilityConnected || accessibilityEnabled
+
+                Column {
+                    Text(
+                        text = "Nexo Actions",
+                        style = MaterialTheme.typography.headlineLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "Double-tap to lock (keeps fingerprint unlock working)",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = lockHeroColor),
+                    shape = RoundedCornerShape(28.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Lock,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(36.dp)
+                                )
+                                Spacer(modifier = Modifier.width(14.dp))
+                                Column {
+                                    Text(
+                                        text = when {
+                                            doubleTapLockEnabled && isA11yReady -> "Double-tap ready"
+                                            doubleTapLockEnabled && !isA11yReady -> "Enable Accessibility"
+                                            else -> "Paused"
+                                        },
+                                        style = MaterialTheme.typography.titleLarge,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        text = "Uses GLOBAL_ACTION_LOCK_SCREEN — no PIN forced",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            Switch(
+                                checked = doubleTapLockEnabled,
+                                onCheckedChange = { enable ->
+                                    doubleTapLockEnabled = enable
+                                    prefs.doubleTapLockEnabled = enable
+                                    ScreenLockAccessibilityService.refreshConfig()
+                                }
+                            )
+                        }
+
+                        Button(
+                            onClick = {
+                                if (!ScreenLockAccessibilityService.lockScreenNow()) {
+                                    openAccessibilitySettings(context)
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Lock,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(if (isA11yReady) "Test Lock Screen" else "Open Accessibility Settings")
+                        }
+                    }
+                }
+
+                if (!isA11yReady) {
+                    Card(
+                        shape = RoundedCornerShape(24.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(18.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(end = 10.dp)
+                            ) {
+                                Icon(Icons.Rounded.Warning, contentDescription = null)
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Column {
+                                    Text(
+                                        text = "Accessibility Service",
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                    Text(
+                                        text = "Enable \"Nexo Actions Screen Lock\" to lock without breaking fingerprint",
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
+                            }
+                            FilledTonalButton(onClick = { openAccessibilitySettings(context) }) {
+                                Text("Enable")
+                            }
+                        }
+                    }
+                } else {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.CheckCircle,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Accessibility service active — fingerprint preserved",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                Card(
+                    shape = RoundedCornerShape(24.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        ToggleRow(
+                            title = "Home screen blank space",
+                            subtitle = "Double-tap an empty spot on your home screen",
+                            checked = doubleTapHomeEnabled,
+                            onCheckedChange = {
+                                doubleTapHomeEnabled = it
+                                prefs.doubleTapHomeEnabled = it
+                            }
+                        )
+
+                        ToggleRow(
+                            title = "Lock screen blank space",
+                            subtitle = "Double-tap an empty spot on your lock screen",
+                            checked = doubleTapLockScreenEnabled,
+                            onCheckedChange = {
+                                doubleTapLockScreenEnabled = it
+                                prefs.doubleTapLockScreenEnabled = it
+                            }
+                        )
+
+                        ToggleRow(
+                            title = "Status bar double-tap strip",
+                            subtitle = "Invisible strip along the top edge (reliable on Pixel Launcher; swipe down still opens notifications)",
+                            checked = doubleTapStatusBarEnabled,
+                            onCheckedChange = {
+                                doubleTapStatusBarEnabled = it
+                                prefs.doubleTapStatusBarEnabled = it
+                                ScreenLockAccessibilityService.refreshConfig()
+                            }
+                        )
+
+                        ToggleRow(
+                            title = "Haptic feedback",
+                            subtitle = "Subtle buzz when locking the screen",
+                            checked = doubleTapHapticEnabled,
+                            onCheckedChange = {
+                                doubleTapHapticEnabled = it
+                                prefs.doubleTapHapticEnabled = it
+                            }
+                        )
+                    }
+                }
+
+                Text(
+                    text = "Tip: swipe down on the top strip anytime to pull notifications",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .padding(bottom = 12.dp)
+                )
+            } else {
+                // ===== SPEED TAB: Real-Time Status Bar Network Speed =====
+                val totalBytes = rxBytesPerSec + txBytesPerSec
+                val speedHeroColor by animateColorAsState(
+                    targetValue = if (speedRunning) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerHigh
+                    },
+                    label = "speedHeroColor"
+                )
+
+                Column {
+                    Text(
+                        text = "Nexo Actions",
+                        style = MaterialTheme.typography.headlineLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "Lightweight real-time status bar speed meter",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = speedHeroColor),
+                    shape = RoundedCornerShape(28.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Speed,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(36.dp)
+                                )
+                                Spacer(modifier = Modifier.width(14.dp))
+                                Column {
+                                    Text(
+                                        text = if (speedRunning) {
+                                            SpeedIconRenderer.formatInline(totalBytes, speedShowBits)
+                                        } else {
+                                            "Paused"
+                                        },
+                                        style = MaterialTheme.typography.headlineMedium,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = if (speedRunning) {
+                                            "Showing live speed in status bar"
+                                        } else {
+                                            "Toggle on to start monitoring"
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            Switch(
+                                checked = speedEnabled,
+                                onCheckedChange = { enable ->
+                                    speedEnabled = enable
+                                    prefs.speedEnabled = enable
+                                    if (enable) {
+                                        SpeedMonitorService.start(context)
+                                    } else {
+                                        SpeedMonitorService.stop(context)
+                                    }
+                                }
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceEvenly
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    text = "Download",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = "▼ ${SpeedIconRenderer.formatInline(rxBytesPerSec, speedShowBits)}",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    text = "Upload",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = "▲ ${SpeedIconRenderer.formatInline(txBytesPerSec, speedShowBits)}",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Card(
+                    shape = RoundedCornerShape(24.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = "Update interval",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                listOf(1000L to "1s", 2000L to "2s", 3000L to "3s").forEach { (ms, label) ->
+                                    val selected = speedIntervalMs == ms
+                                    if (selected) {
+                                        Button(
+                                            onClick = { },
+                                            modifier = Modifier.weight(1f)
+                                        ) {
+                                            Text(label)
+                                        }
+                                    } else {
+                                        OutlinedButton(
+                                            onClick = {
+                                                speedIntervalMs = ms
+                                                prefs.speedIntervalMs = ms
+                                                SpeedMonitorService.refresh(context)
+                                            },
+                                            modifier = Modifier.weight(1f)
+                                        ) {
+                                            Text(label)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = "Icon size",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                listOf(false to "Small", true to "Big").forEach { (isBig, label) ->
+                                    val selected = speedBigIcon == isBig
+                                    if (selected) {
+                                        Button(
+                                            onClick = { },
+                                            modifier = Modifier.weight(1f)
+                                        ) {
+                                            Text(label)
+                                        }
+                                    } else {
+                                        OutlinedButton(
+                                            onClick = {
+                                                speedBigIcon = isBig
+                                                prefs.speedBigIcon = isBig
+                                                SpeedMonitorService.refresh(context)
+                                            },
+                                            modifier = Modifier.weight(1f)
+                                        ) {
+                                            Text(label)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        ToggleRow(
+                            title = "Show in bits (Kbps / Mbps)",
+                            subtitle = "Off = bytes per second (KB/s / MB/s)",
+                            checked = speedShowBits,
+                            onCheckedChange = {
+                                speedShowBits = it
+                                prefs.speedShowBits = it
+                                SpeedMonitorService.refresh(context)
+                            }
+                        )
+                    }
+                }
+
+                Text(
+                    text = "Uses TrafficStats · Auto-pauses when screen is off · Zero extra permissions",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .padding(bottom = 12.dp)
+                )
             }
         }
     }
@@ -1320,6 +1788,22 @@ private fun requestOverlayPermission(context: Context) {
         Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
         Uri.parse("package:${context.packageName}")
     )
+    context.startActivity(intent)
+}
+
+private fun isAccessibilityServiceEnabled(context: Context): Boolean {
+    val expected = "${context.packageName}/${ScreenLockAccessibilityService::class.java.name}"
+    val enabled = Settings.Secure.getString(
+        context.contentResolver,
+        Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+    ) ?: return false
+    return enabled.split(':').any { it.equals(expected, ignoreCase = true) }
+}
+
+private fun openAccessibilitySettings(context: Context) {
+    val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
     context.startActivity(intent)
 }
 
